@@ -26,6 +26,9 @@ service cloud.firestore {
     && request.resource.data.mode==resource.data.mode
     && request.resource.data.attempts==resource.data.attempts+1
     && request.resource.data.best10==(candidate(request.resource.data)<resource.data.best10?candidate(request.resource.data):resource.data.best10);
+   allow update: if request.auth!=null && uid==request.auth.uid+'_'+resource.data.name
+    && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['attempts','updatedAt'])
+    && resource.data.attempts>0 && request.resource.data.attempts==0 && request.resource.data.updatedAt==request.time;
    allow delete: if false;
   }
  }
