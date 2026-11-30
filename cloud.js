@@ -12,5 +12,5 @@ window.recordAttempt=async(selected,name,mode)=>{
  const expense=selected.reduce((a,x,i)=>a+cost[i][x],0),valid=selected.every((x,i)=>load[i][x]>=[400,100,100][i])&&expense<=3000,total10=selected.reduce((a,x,i)=>a+carbon[i][x],0);
  const payload={name:name.slice(0,16),mode,attempts:(old?.attempts||0)+1,last:selected,best10:valid?Math.min(old?.best10??100000,total10):(old?.best10??100000),updatedAt:serverTimestamp()};tx.set(ref,payload);return payload;});
 };
-window.loadScores=async(mode)=>{await ready;const snap=await getDocs(query(collection(db,'forestScores'),orderBy('best10'),limit(300)));return snap.docs.map(d=>d.data()).filter(r=>r.best10<100000&&r.mode===mode).map(r=>({...r,total:r.best10/10})).slice(0,100)};
+window.loadScores=async(mode)=>{await ready;const snap=await getDocs(query(collection(db,'forestScores'),orderBy('best10'),limit(300)));return snap.docs.map(d=>d.data()).filter(r=>r.best10<100000).map(r=>({...r,total:r.best10/10})).slice(0,100)};
 window.dispatchEvent(new Event('forest-cloud-ready'));
