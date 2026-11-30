@@ -4,9 +4,9 @@ import {getFirestore,doc,getDoc,runTransaction,collection,query,orderBy,limit,ge
 import {firebaseConfig} from './firebase-config.js';
 const app=initializeApp(firebaseConfig),auth=getAuth(app),db=getFirestore(app);
 const ready=signInAnonymously(auth).then(({user})=>user);
-window.cloudReady=async()=>{const user=await ready;const snap=await getDoc(doc(db,'forestScores',user.uid));return snap.exists()?snap.data():null};
+window.cloudReady=async(name)=>{const user=await ready;if(!name)return null;const snap=await getDoc(doc(db,'forestScores',user.uid+'_'+name));return snap.exists()?snap.data():null};
 window.recordAttempt=async(selected,name,mode)=>{
- const user=await ready,ref=doc(db,'forestScores',user.uid);
+ const user=await ready,ref=doc(db,'forestScores',user.uid+'_'+name);
  return runTransaction(db,async tx=>{const snap=await tx.get(ref),old=snap.exists()?snap.data():null;if(old?.attempts>=3)throw new Error('LIMIT');if(old&&old.mode!==mode)throw new Error('MODE');
  const load=[[520,340,900,760],[180,130,85,40],[140,180,160,65]],cost=[[900,450,2200,1800],[320,400,180,80],[480,700,620,160]],carbon=[[32,11,284,198],[8,23,4,2],[14,57,46,3]];
  const expense=selected.reduce((a,x,i)=>a+cost[i][x],0),valid=selected.every((x,i)=>load[i][x]>=[400,100,100][i])&&expense<=3000,total10=selected.reduce((a,x,i)=>a+carbon[i][x],0);
