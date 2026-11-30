@@ -1,0 +1,31 @@
+rules_version = '2';
+service cloud.firestore {
+ match /databases/{database}/documents {
+  function valid(d) {
+   return d.keys().hasOnly(['name','mode','attempts','last','best10','updatedAt'])
+    && d.name is string && d.name.size()>0 && d.name.size()<=16
+    && d.mode in ['show','hide'] && d.attempts is int && d.attempts>=1 && d.attempts<=3
+    && d.best10 is int && d.last is list && d.last.size()==3
+    && d.last[0] is int && d.last[0]>=0 && d.last[0]<4
+    && d.last[1] is int && d.last[1]>=0 && d.last[1]<4
+    && d.last[2] is int && d.last[2]>=0 && d.last[2]<4
+    && d.updatedAt==request.time;
+  }
+  function candidate(d) {
+   let a=d.last[0]; let b=d.last[1]; let c=d.last[2];
+   let cost=[900,450,2200,1800][a]+[320,400,180,80][b]+[480,700,620,160][c];
+   let pass=[520,340,900,760][a]>=400 && [180,130,85,40][b]>=100 && [140,180,160,65][c]>=100 && cost<=3000;
+   return pass ? [32,11,284,198][a]+[8,23,4,2][b]+[14,57,46,3][c] : 100000;
+  }
+  match /forestScores/{uid} {
+   allow read: if request.auth!=null;
+   allow create: if request.auth!=null && request.auth.uid==uid && valid(request.resource.data)
+    && request.resource.data.attempts==1 && request.resource.data.best10==candidate(request.resource.data);
+   allow update: if request.auth!=null && request.auth.uid==uid && valid(request.resource.data)
+    && request.resource.data.mode==resource.data.mode
+    && request.resource.data.attempts==resource.data.attempts+1
+    && request.resource.data.best10==(candidate(request.resource.data)<resource.data.best10?candidate(request.resource.data):resource.data.best10);
+   allow delete: if false;
+  }
+ }
+}
